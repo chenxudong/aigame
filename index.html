@@ -1213,6 +1213,7 @@
                 targetY: 0,
                 bridgeLength: 0,
                 isWalking: false,
+                isGameOver: false,
                 canvasWidth: gameState.canvasWidth,
                 canvasHeight: gameState.canvasHeight
             };
@@ -1222,6 +1223,10 @@
             updateUI();
             renderGame();
             startScreen.classList.add('hide');
+            
+            // 恢复按钮状态
+            workButton.classList.remove('pressing');
+            workButton.innerHTML = '按住<br>努力工作';
         }
 
         // 渲染游戏
@@ -1289,7 +1294,7 @@
 
         // 开始工作（搭桥）
         function startWorking() {
-            if (gameState.isWorking || gameState.isWalking || gameState.isBossSpeaking) return;
+            if (gameState.isWorking || gameState.isWalking || gameState.isBossSpeaking || gameState.isGameOver) return;
             
             gameState.isWorking = true;
             gameState.workTime = 0;
@@ -1599,6 +1604,8 @@
 
         // 游戏结束
         function showGameOver(hoursDiff, isOvertime) {
+            gameState.isGameOver = true;
+            
             // 根据是超时还是不够时间选择不同话术
             const speechType = isOvertime ? 'firedLong' : 'firedShort';
             const speech = getRandomSpeech(speechType);
@@ -1653,5 +1660,3 @@
     </script>
 </body>
 </html>
-
-

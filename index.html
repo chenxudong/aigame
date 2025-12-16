@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打工人跳一跳</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 500px;
+            height: 100vh;
+            max-height: 800px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, rgba(15, 12, 41, 0.8) 0%, rgba(36, 36, 62, 0.9) 100%);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 60px rgba(78, 205, 196, 0.1);
+        }
+
+        /* 顶部信息栏 */
+        .top-bar {
+            padding: 15px 10px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.2) 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 5px 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            min-width: 60px;
+        }
+
+        .stat-label {
+            font-size: 0.65rem;
+            color: #8892b0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #feca57, #ff9f43);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .boss-info {
+            text-align: center;
+            padding: 8px 15px;
+            background: linear-gradient(135deg, rgba(255, 107, 107, 0.2) 0%, rgba(238, 90, 90, 0.1) 100%);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 107, 107, 0.3);
+        }
+
+        .boss-info .label {
+            font-size: 0.7rem;
+            color: #ff6b6b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .boss-info .time {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
+        }
+
+        /* 游戏画布区域 */
+        .game-canvas-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(ellipse at center bottom, rgba(78, 205, 196, 0.05) 0%, transparent 70%);
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* 底部控制区 */
+        .control-area {
+            padding: 25px 20px;
+            background: linear-gradient(0deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.2) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .work-button {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 
+                0 10px 40px rgba(255, 107, 107, 0.4),
+                inset 0 -5px 20px rgba(0, 0, 0, 0.2),
+                inset 0 5px 20px rgba(255, 255, 255, 0.1);
+            transition: all 0.15s ease;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .work-button::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 60%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .work-button:hover::before {
+            opacity: 1;
+        }
+
+        .work-button:active, .work-button.pressing {
+            transform: scale(0.92);
+            box-shadow: 
+                0 5px 20px rgba(255, 107, 107, 0.5),
+                inset 0 5px 20px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(145deg, #ee5a5a, #dd4a4a);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* 开始界面 */
+        .overlay-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(15, 12, 41, 0.98) 0%, rgba(36, 36, 62, 0.98) 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .overlay-screen.hide {
+            display: none;
+        }
+
+        .overlay-content {
+            text-align: center;
+            padding: 30px;
+            max-width: 380px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ff6b6b, #feca57, #4ecdc4);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 3s ease infinite;
+            text-shadow: none;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .subtitle {
+            color: #8892b0;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+        }
+
+        .rules {
+            text-align: left;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            font-size: 0.85rem;
+            color: #a8b2d1;
+        }
+
+        .rules h3 {
+            color: #feca57;
+            margin-bottom: 12px;
+            font-size: 1rem;
+        }
+
+        .rules li {
+            margin: 8px 0;
+            margin-left: 20px;
+            line-height: 1.4;
+        }
+
+        .rules li::marker {
+            color: #4ecdc4;
+        }
+
+        .btn {
+            padding: 16px 45px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+            box-shadow: 0 10px 30px rgba(78, 205, 196, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(78, 205, 196, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(-1px);
+        }
+
+        .result-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .result-title {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .result-detail {
+            color: #aaa;
+            margin-bottom: 20px;
+        }
+
+        .result-score {
+            font-size: 2rem;
+            color: #feca57;
+            margin-bottom: 20px;
+        }
+
+        .combo-display {
+            color: #4ecdc4;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+
+        .floating-score {
+            position: fixed;
+            font-size: 2.5rem;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 200;
+            text-shadow: 0 0 20px currentColor;
+        }
+
+        .boss-speech {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            transform: none;
+            background: linear-gradient(135deg, rgba(254, 202, 87, 0.15) 0%, rgba(0, 0, 0, 0.95) 100%);
+            border: 2px solid #feca57;
+            border-radius: 15px 15px 15px 5px;
+            padding: 12px 15px;
+            max-width: 200px;
+            text-align: center;
+            z-index: 50;
+            animation: speechBubble 0.4s ease-out;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(254, 202, 87, 0.2);
+        }
+        
+        .boss-speech::before {
+            content: '';
+            position: absolute;
+            bottom: 8px;
+            right: -12px;
+            width: 0;
+            height: 0;
+            border-left: 12px solid #feca57;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+        }
+        
+        .boss-speech::after {
+            content: '';
+            position: absolute;
+            bottom: 10px;
+            right: -9px;
+            width: 0;
+            height: 0;
+            border-left: 10px solid rgba(0, 0, 0, 0.95);
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+        }
+        
+        @keyframes speechBubble {
+            0% {
+                opacity: 0;
+                transform: scale(0.5) translateX(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateX(0);
+            }
+        }
+
+        .boss-speech.hide {
+            display: none;
+        }
+
+        .boss-speech .boss-avatar {
+            display: none;
+        }
+
+        .boss-speech .speech-text {
+            font-size: 0.9rem;
+            color: #fff;
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+
+        .boss-speech .score-text {
+            font-size: 1.2rem;
+            background: linear-gradient(45deg, #feca57, #ff9f43);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: bold;
+        }
+
+        .boss-speech .combo-text {
+            font-size: 0.85rem;
+            color: #4ecdc4;
+            margin-top: 8px;
+            text-shadow: 0 0 10px rgba(78, 205, 196, 0.5);
+        }
+
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: translateX(-50%) scale(0.5) translateY(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(-50%) scale(1) translateY(0);
+            }
+        }
+
+        .game-over-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.95) 0%, rgba(30, 20, 20, 0.95) 100%);
+            border: 3px solid #e74c3c;
+            border-radius: 25px;
+            padding: 35px 45px;
+            text-align: center;
+            z-index: 60;
+            animation: popIn 0.4s ease-out;
+            box-shadow: 
+                0 0 0 1px rgba(231, 76, 60, 0.3),
+                0 25px 80px rgba(231, 76, 60, 0.3);
+        }
+
+        .game-over-panel.hide {
+            display: none;
+        }
+
+        .game-over-icon {
+            font-size: 5rem;
+            margin-bottom: 15px;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .game-over-title {
+            font-size: 2rem;
+            color: #e74c3c;
+            font-weight: bold;
+            margin-bottom: 12px;
+            text-shadow: 0 0 20px rgba(231, 76, 60, 0.5);
+        }
+
+        .game-over-speech {
+            font-size: 1rem;
+            color: #feca57;
+            margin-bottom: 18px;
+            font-style: italic;
+            line-height: 1.5;
+        }
+
+        .game-over-score {
+            font-size: 1.6rem;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .game-over-score span {
+            background: linear-gradient(45deg, #feca57, #ff9f43);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: bold;
+        }
+
+        .game-over-rounds {
+            font-size: 0.95rem;
+            color: #8892b0;
+            margin-bottom: 25px;
+        }
+
+        .btn-restart {
+            margin-top: 10px;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-120px) scale(1.8);
+            }
+        }
+
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-15px) rotate(-2deg); }
+            40% { transform: translateX(15px) rotate(2deg); }
+            60% { transform: translateX(-10px) rotate(-1deg); }
+            80% { transform: translateX(10px) rotate(1deg); }
+        }
+
+        /* 难度等级特殊样式 */
+        #difficultyLevel {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a5a);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <!-- 顶部信息栏 -->
+        <div class="top-bar">
+            <div class="stat-item">
+                <div class="stat-label">第几轮</div>
+                <div class="stat-value" id="roundNumber">1</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">难度</div>
+                <div class="stat-value" id="difficultyLevel">Lv.1</div>
+            </div>
+            <div class="boss-info">
+                <div class="label">👔 老板要求</div>
+                <div class="time"><span id="targetTime">5</span> 小时</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">总分</div>
+                <div class="stat-value" id="totalScore">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">连击</div>
+                <div class="stat-value" id="comboCount">0x</div>
+            </div>
+        </div>
+
+        <!-- 游戏画布 -->
+        <div class="game-canvas-container">
+            <canvas id="gameCanvas"></canvas>
+            <!-- 老板喊话气泡 -->
+            <div class="boss-speech hide" id="bossSpeech">
+                <div class="boss-avatar">👔</div>
+                <div class="speech-text" id="speechText">干得不错！</div>
+                <div class="score-text" id="scoreText">+10分</div>
+                <div class="combo-text" id="comboText"></div>
+            </div>
+            <!-- 游戏结束面板 -->
+            <div class="game-over-panel hide" id="gameOverPanel">
+                <div class="game-over-icon">😭</div>
+                <div class="game-over-title">你被开除了！</div>
+                <div class="game-over-speech" id="gameOverSpeech">保安！把这个人给我请出去！</div>
+                <div class="game-over-score">最终得分: <span id="finalScore">0</span></div>
+                <div class="game-over-rounds">完成了 <span id="completedRounds">0</span> 轮任务</div>
+                <button class="btn btn-primary btn-restart" onclick="restartGame()">再来一次 🔄</button>
+            </div>
+        </div>
+
+        <!-- 底部控制区 -->
+        <div class="control-area">
+            <button class="work-button" id="workButton">
+                按住<br>努力工作
+            </button>
+        </div>
+
+        <!-- 开始界面 -->
+        <div class="overlay-screen" id="startScreen">
+            <div class="overlay-content">
+                <h1>🏢 打工人跳一跳</h1>
+                <p class="subtitle">老板的任务，你能完成吗？</p>
+                
+                <div class="rules">
+                    <h3>📋 游戏规则</h3>
+                    <ul>
+                        <li>老板会指定任务需要的时间（小时）</li>
+                        <li>按住按钮搭建工作桥，松手过桥</li>
+                        <li>落在绿色区域（±1小时）：得10分</li>
+                        <li>落在黄色区域（±2小时）：得5分</li>
+                        <li>落在红色区域（±3小时）：得1分</li>
+                        <li>落在区域外：被开除！</li>
+                        <li>连续落在绿色区域，得分翻倍！</li>
+                    </ul>
+                </div>
+                
+                <button class="btn btn-primary" onclick="startGame()">开始打工 💼</button>
+            </div>
+        </div>
+
+        <!-- 回合结果界面 - 删除，改用老板喊话 -->
+
+        <!-- 游戏结束界面 - 删除，改用画布内显示 -->
+    </div>
+
+    <script>
+        // 游戏配置
+        const CONFIG = {
+            minTargetTime: 3,
+            maxTargetTime: 10,
+            pixelsPerHour: 25, // 每小时对应的像素距离
+            platformRadius: 40, // 同心圆半径
+            walkSpeed: 150, // 走路速度（像素/秒）
+            bridgeGrowthRate: 0.08, // 每10ms增加0.08小时（基础速率）
+        };
+
+        // 游戏状态
+        let gameState = {
+            totalScore: 0,
+            combo: 0,
+            round: 1,
+            difficulty: 1,
+            targetTime: 0,
+            workTime: 0, // 当前工作时间（小时）
+            isWorking: false,
+            workInterval: null,
+            playerX: 0,
+            playerY: 0,
+            targetX: 0,
+            targetY: 0,
+            bridgeLength: 0,
+            isWalking: false,
+            isBossSpeaking: false, // 老板喊话中
+            canvasWidth: 0,
+            canvasHeight: 0
+        };
+
+        // DOM 元素
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverPanel = document.getElementById('gameOverPanel');
+        const bossSpeech = document.getElementById('bossSpeech');
+        const speechText = document.getElementById('speechText');
+        const scoreText = document.getElementById('scoreText');
+        const comboText = document.getElementById('comboText');
+        const workButton = document.getElementById('workButton');
+        const targetTimeEl = document.getElementById('targetTime');
+        const totalScoreEl = document.getElementById('totalScore');
+        const comboCountEl = document.getElementById('comboCount');
+        const roundNumberEl = document.getElementById('roundNumber');
+        const difficultyLevelEl = document.getElementById('difficultyLevel');
+
+        // 老板话术
+        const BOSS_SPEECHES = {
+            perfect: [
+                "就这？我还以为你要摸鱼呢！",
+                "不错不错，今晚可以少加一小时班！",
+                "看来996福报你是懂的！",
+                "这效率，年终奖有望了！（画饼中）",
+                "优秀！下个月工资准时发！",
+                "干得漂亮！厕所时间可以延长30秒！",
+                "完美！你的工位空调可以开了！",
+                "太强了！今天食堂给你加个鸡腿！"
+            ],
+            good: [
+                "还行吧，勉强能看...",
+                "差点意思，下次注意！",
+                "你是不是中午多吃了？",
+                "这水平，年终奖悬了啊...",
+                "还可以，但我不是很满意",
+                "凑合吧，别让我失望太多次",
+                "你行的，我相信你！（敷衍）"
+            ],
+            pass: [
+                "你是来上班还是来旅游的？",
+                "这活儿干的，实习生都比你强！",
+                "我扣你绩效你别哭啊...",
+                "你是不是想被优化？",
+                "这误差，你数学老师气哭了",
+                "下次再这样，工位搬厕所旁边！",
+                "我怀疑你在摸鱼，但我没有证据"
+            ],
+            combo: [
+                "连续精准！你是卷王本王吗？",
+                "太稳了！其他同事瑟瑟发抖！",
+                "这手感，是不是偷偷加班练过？",
+                "连击！你是想当我接班人？"
+            ],
+            fired: [
+                "你被开除了！收拾东西走人吧！",
+                "保安！把这个人给我请出去！",
+                "我早就看你不顺眼了，滚蛋！",
+                "公司不养闲人，你另谋高就吧！",
+                "你的工位已经被新人占了！",
+                "HR说你的离职手续已经办好了！"
+            ],
+            firedShort: [
+                "这么点时间你想糊弄谁？滚蛋！",
+                "摸鱼摸成这样，你是来度假的？",
+                "工作没干完就想跑？开除！",
+                "这效率，实习生都比你强！走人！",
+                "偷懒被我抓到了吧？收拾东西！",
+                "任务都没完成，你还想要工资？"
+            ],
+            firedLong: [
+                "加班加傻了吧？效率这么低？开除！",
+                "磨洋工磨成这样，你是按小时骗钱的？",
+                "干这么久还没干完？你在公司睡觉呢？",
+                "时间都浪费哪去了？滚蛋！",
+                "超时这么多，你是想累死自己还是累死公司？",
+                "工作效率为负，你创造了公司记录！走人！"
+            ],
+            promotion: [
+                "给你升职了！工作难度加倍！",
+                "恭喜晋升！任务更重了，别让我失望！",
+                "升职加薪？先把活干好再说！难度+1！",
+                "表现不错，给你升个级，速度也得跟上！",
+                "晋升通知：你的工作强度要翻倍了！",
+                "老板赏识你，难度提升！996福报懂？",
+                "升职了！别高兴太早，任务更难了！",
+                "恭喜升级！接下来的挑战更刺激！"
+            ]
+        };
+
+        // 获取随机话术
+        function getRandomSpeech(type) {
+            const speeches = BOSS_SPEECHES[type];
+            return speeches[Math.floor(Math.random() * speeches.length)];
+        }
+
+        // 初始化画布
+        function initCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth * 2;
+            canvas.height = container.clientHeight * 2;
+            ctx.scale(2, 2);
+            gameState.canvasWidth = container.clientWidth;
+            gameState.canvasHeight = container.clientHeight;
+        }
+
+        // 生成随机目标时间
+        function generateTargetTime() {
+            return Math.floor(Math.random() * (CONFIG.maxTargetTime - CONFIG.minTargetTime + 1)) + CONFIG.minTargetTime;
+        }
+
+        // 计算位置
+        function calculatePositions() {
+            const startPlatformX = 80;
+            const platformY = gameState.canvasHeight / 2 + 30;
+            const startPlatformRadius = 35;
+            const targetOuterRadius = 3 * CONFIG.pixelsPerHour; // 75像素
+            
+            // 棍子起点在平台圆心
+            gameState.bridgeStartX = startPlatformX;
+            // 玩家起始位置（站在棍子左边，圆心直线上）
+            gameState.playerX = startPlatformX - 20;
+            gameState.playerY = platformY + 20; // 圆心直线高度
+            
+            // 目标平台位置 - 距离 = 目标时间 * 每小时像素数
+            let distance = gameState.targetTime * CONFIG.pixelsPerHour;
+            
+            // 确保起点和目标不重叠：距离至少要大于两个圆的半径之和
+            const minDistance = startPlatformRadius + targetOuterRadius + 10; // 额外10像素间距
+            if (distance < minDistance) {
+                distance = minDistance;
+            }
+            
+            gameState.targetX = startPlatformX + distance;
+            gameState.targetY = platformY + 20; // 圆心直线高度
+        }
+
+        // 绘制游戏场景
+        function drawScene() {
+            ctx.clearRect(0, 0, gameState.canvasWidth, gameState.canvasHeight);
+            
+            // 绘制渐变背景
+            const bgGradient = ctx.createLinearGradient(0, 0, 0, gameState.canvasHeight);
+            bgGradient.addColorStop(0, '#1a1a2e');
+            bgGradient.addColorStop(0.5, '#16213e');
+            bgGradient.addColorStop(1, '#0f0c29');
+            ctx.fillStyle = bgGradient;
+            ctx.fillRect(0, 0, gameState.canvasWidth, gameState.canvasHeight);
+            
+            // 绘制装饰性背景网格
+            ctx.strokeStyle = 'rgba(78, 205, 196, 0.03)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < gameState.canvasWidth; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, gameState.canvasHeight);
+                ctx.stroke();
+            }
+            for (let i = 0; i < gameState.canvasHeight; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(gameState.canvasWidth, i);
+                ctx.stroke();
+            }
+            
+            // 绘制地面线
+            const groundY = gameState.playerY + 35;
+            const groundGradient = ctx.createLinearGradient(0, groundY, 0, groundY + 30);
+            groundGradient.addColorStop(0, 'rgba(78, 205, 196, 0.3)');
+            groundGradient.addColorStop(1, 'rgba(78, 205, 196, 0)');
+            ctx.fillStyle = groundGradient;
+            ctx.fillRect(0, groundY, gameState.canvasWidth, 30);
+            
+            ctx.strokeStyle = 'rgba(78, 205, 196, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(gameState.canvasWidth, groundY);
+            ctx.stroke();
+
+            // 绘制起点平台
+            drawPlatform(gameState.bridgeStartX, gameState.playerY, 35);
+
+            // 绘制目标平台（同心圆）
+            drawTargetPlatform(gameState.targetX, gameState.targetY);
+            
+            // 绘制老板
+            drawBoss();
+        }
+        
+        // 绘制老板
+        function drawBoss() {
+            const bossX = gameState.canvasWidth - 60;
+            const bossY = 80;
+            
+            // 老板阴影
+            ctx.beginPath();
+            ctx.ellipse(bossX, bossY + 45, 25, 8, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+            ctx.fill();
+            
+            // 身体（西装 - 深色）
+            ctx.beginPath();
+            ctx.arc(bossX, bossY + 25, 22, 0, Math.PI * 2);
+            const bodyGradient = ctx.createRadialGradient(bossX - 8, bossY + 18, 0, bossX, bossY + 25, 22);
+            bodyGradient.addColorStop(0, '#2d3748');
+            bodyGradient.addColorStop(1, '#1a202c');
+            ctx.fillStyle = bodyGradient;
+            ctx.fill();
+            ctx.strokeStyle = '#0d1117';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // 领带（金色 - 老板专属）
+            ctx.beginPath();
+            ctx.moveTo(bossX, bossY + 8);
+            ctx.lineTo(bossX - 5, bossY + 28);
+            ctx.lineTo(bossX, bossY + 35);
+            ctx.lineTo(bossX + 5, bossY + 28);
+            ctx.closePath();
+            ctx.fillStyle = '#feca57';
+            ctx.fill();
+            
+            // 头部
+            ctx.beginPath();
+            ctx.arc(bossX, bossY - 8, 16, 0, Math.PI * 2);
+            const headGradient = ctx.createRadialGradient(bossX - 5, bossY - 12, 0, bossX, bossY - 8, 16);
+            headGradient.addColorStop(0, '#ffeaa7');
+            headGradient.addColorStop(1, '#fdcb6e');
+            ctx.fillStyle = headGradient;
+            ctx.fill();
+            ctx.strokeStyle = '#e17055';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            
+            // 头发（更浓密）
+            ctx.fillStyle = '#636e72';
+            // 左侧头发
+            ctx.beginPath();
+            ctx.arc(bossX - 12, bossY - 16, 8, Math.PI * 0.8, Math.PI * 1.8, false);
+            ctx.fill();
+            // 右侧头发
+            ctx.beginPath();
+            ctx.arc(bossX + 12, bossY - 16, 8, Math.PI * 1.2, Math.PI * 0.2, false);
+            ctx.fill();
+            // 顶部头发
+            ctx.beginPath();
+            ctx.arc(bossX, bossY - 22, 10, Math.PI * 1.1, Math.PI * 1.9, false);
+            ctx.fill();
+            // 额外的头发层次
+            ctx.beginPath();
+            ctx.arc(bossX - 6, bossY - 20, 6, Math.PI * 0.9, Math.PI * 1.7, false);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(bossX + 6, bossY - 20, 6, Math.PI * 1.3, Math.PI * 0.1, false);
+            ctx.fill();
+            
+            // 眼镜框
+            ctx.strokeStyle = '#2d3436';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.rect(bossX - 12, bossY - 14, 10, 8);
+            ctx.rect(bossX + 2, bossY - 14, 10, 8);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(bossX - 2, bossY - 10);
+            ctx.lineTo(bossX + 2, bossY - 10);
+            ctx.stroke();
+            
+            // 眼睛（在眼镜后面）
+            ctx.beginPath();
+            ctx.arc(bossX - 7, bossY - 10, 2, 0, Math.PI * 2);
+            ctx.arc(bossX + 7, bossY - 10, 2, 0, Math.PI * 2);
+            ctx.fillStyle = '#2d3436';
+            ctx.fill();
+            
+            // 严肃的嘴巴
+            ctx.beginPath();
+            ctx.moveTo(bossX - 6, bossY + 2);
+            ctx.lineTo(bossX + 6, bossY + 2);
+            ctx.strokeStyle = '#e17055';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // 老板标签
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.beginPath();
+            ctx.roundRect(bossX - 25, bossY + 50, 50, 20, 5);
+            ctx.fill();
+            
+            ctx.fillStyle = '#feca57';
+            ctx.font = 'bold 11px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('👔 老板', bossX, bossY + 60);
+        }
+
+        // 绘制普通平台
+        function drawPlatform(x, y, radius) {
+            // 平台阴影
+            ctx.beginPath();
+            ctx.ellipse(x, y + 8, radius, radius * 0.3, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.fill();
+            
+            // 平台主体渐变
+            const gradient = ctx.createRadialGradient(x - 10, y - 10, 0, x, y, radius);
+            gradient.addColorStop(0, '#5a6a7a');
+            gradient.addColorStop(0.7, '#4a5568');
+            gradient.addColorStop(1, '#2d3748');
+            
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // 平台边框发光
+            ctx.strokeStyle = 'rgba(78, 205, 196, 0.5)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // 内部高光
+            ctx.beginPath();
+            ctx.arc(x - 8, y - 8, radius * 0.3, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.fill();
+        }
+
+        // 绘制目标平台（同心圆）
+        function drawTargetPlatform(x, y) {
+            // 外发光效果
+            const glowRadius = 3.5 * CONFIG.pixelsPerHour;
+            const glow = ctx.createRadialGradient(x, y, 0, x, y, glowRadius);
+            glow.addColorStop(0, 'rgba(46, 204, 113, 0.1)');
+            glow.addColorStop(0.5, 'rgba(241, 196, 15, 0.05)');
+            glow.addColorStop(1, 'rgba(231, 76, 60, 0)');
+            ctx.beginPath();
+            ctx.arc(x, y, glowRadius, 0, Math.PI * 2);
+            ctx.fillStyle = glow;
+            ctx.fill();
+            
+            // 最外圈 - 红色 (±3小时)
+            const radius3 = 3 * CONFIG.pixelsPerHour;
+            const red = ctx.createRadialGradient(x, y, radius3 * 0.6, x, y, radius3);
+            red.addColorStop(0, 'rgba(231, 76, 60, 0.9)');
+            red.addColorStop(1, 'rgba(192, 57, 43, 0.9)');
+            ctx.beginPath();
+            ctx.arc(x, y, radius3, 0, Math.PI * 2);
+            ctx.fillStyle = red;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // 中圈 - 黄色 (±2小时)
+            const radius2 = 2 * CONFIG.pixelsPerHour;
+            const yellow = ctx.createRadialGradient(x, y, radius2 * 0.5, x, y, radius2);
+            yellow.addColorStop(0, 'rgba(241, 196, 15, 0.95)');
+            yellow.addColorStop(1, 'rgba(243, 156, 18, 0.95)');
+            ctx.beginPath();
+            ctx.arc(x, y, radius2, 0, Math.PI * 2);
+            ctx.fillStyle = yellow;
+            ctx.fill();
+            ctx.stroke();
+            
+            // 内圈 - 绿色 (±1小时)
+            const radius1 = 1 * CONFIG.pixelsPerHour;
+            const green = ctx.createRadialGradient(x, y, 0, x, y, radius1);
+            green.addColorStop(0, 'rgba(46, 204, 113, 1)');
+            green.addColorStop(1, 'rgba(39, 174, 96, 1)');
+            ctx.beginPath();
+            ctx.arc(x, y, radius1, 0, Math.PI * 2);
+            ctx.fillStyle = green;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.stroke();
+
+            // 中心点（带发光）
+            ctx.shadowColor = '#fff';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(x, y, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        // 绘制桥（竖直向上生长，然后倒下）
+        function drawBridge(length, fallen = false, bridgeStartX = null) {
+            const bridgeWidth = 10;
+            const startX = bridgeStartX !== null ? bridgeStartX : gameState.bridgeStartX;
+            const startY = gameState.playerY; // 已经是圆心直线高度
+            
+            ctx.save();
+            ctx.translate(startX, startY);
+            
+            // 桥的渐变色
+            const bridgeGradient = ctx.createLinearGradient(0, 0, bridgeWidth, 0);
+            bridgeGradient.addColorStop(0, '#a0522d');
+            bridgeGradient.addColorStop(0.5, '#cd853f');
+            bridgeGradient.addColorStop(1, '#8b4513');
+            
+            if (!fallen) {
+                // 竖直向上生长
+                ctx.fillStyle = bridgeGradient;
+                ctx.fillRect(-bridgeWidth/2, -length, bridgeWidth, length);
+                
+                // 桥的边框和纹理
+                ctx.strokeStyle = '#5d3a1a';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-bridgeWidth/2, -length, bridgeWidth, length);
+                
+                // 木纹效果
+                ctx.strokeStyle = 'rgba(93, 58, 26, 0.5)';
+                ctx.lineWidth = 1;
+                for (let i = 10; i < length; i += 15) {
+                    ctx.beginPath();
+                    ctx.moveTo(-bridgeWidth/2 + 2, -i);
+                    ctx.lineTo(bridgeWidth/2 - 2, -i);
+                    ctx.stroke();
+                }
+            } else {
+                // 倒下的桥（水平向右）
+                ctx.fillStyle = bridgeGradient;
+                ctx.fillRect(0, -bridgeWidth/2, length, bridgeWidth);
+                
+                ctx.strokeStyle = '#5d3a1a';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(0, -bridgeWidth/2, length, bridgeWidth);
+                
+                // 木纹效果
+                ctx.strokeStyle = 'rgba(93, 58, 26, 0.5)';
+                ctx.lineWidth = 1;
+                for (let i = 10; i < length; i += 15) {
+                    ctx.beginPath();
+                    ctx.moveTo(i, -bridgeWidth/2 + 2);
+                    ctx.lineTo(i, bridgeWidth/2 - 2);
+                    ctx.stroke();
+                }
+            }
+            
+            ctx.restore();
+        }
+
+        // 绘制玩家
+        function drawPlayer(x, y, showShadow = true) {
+            // 玩家阴影（可选）
+            if (showShadow) {
+                ctx.beginPath();
+                ctx.ellipse(x, y + 5, 12, 4, 0, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.fill();
+            }
+            
+            // 身体（西装）
+            ctx.beginPath();
+            ctx.arc(x, y - 5, 14, 0, Math.PI * 2);
+            const bodyGradient = ctx.createRadialGradient(x - 5, y - 10, 0, x, y - 5, 14);
+            bodyGradient.addColorStop(0, '#4a5568');
+            bodyGradient.addColorStop(1, '#2d3748');
+            ctx.fillStyle = bodyGradient;
+            ctx.fill();
+            ctx.strokeStyle = '#1a202c';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // 领带
+            ctx.beginPath();
+            ctx.moveTo(x, y - 12);
+            ctx.lineTo(x - 3, y);
+            ctx.lineTo(x, y + 3);
+            ctx.lineTo(x + 3, y);
+            ctx.closePath();
+            ctx.fillStyle = '#e74c3c';
+            ctx.fill();
+            
+            // 头部
+            ctx.beginPath();
+            ctx.arc(x, y - 22, 10, 0, Math.PI * 2);
+            const headGradient = ctx.createRadialGradient(x - 3, y - 25, 0, x, y - 22, 10);
+            headGradient.addColorStop(0, '#ffeaa7');
+            headGradient.addColorStop(1, '#fdcb6e');
+            ctx.fillStyle = headGradient;
+            ctx.fill();
+            ctx.strokeStyle = '#e17055';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // 头发
+            ctx.beginPath();
+            ctx.arc(x, y - 28, 8, Math.PI, 0, false);
+            ctx.fillStyle = '#2d3436';
+            ctx.fill();
+
+            // 眼睛
+            ctx.beginPath();
+            ctx.arc(x - 4, y - 23, 2, 0, Math.PI * 2);
+            ctx.arc(x + 4, y - 23, 2, 0, Math.PI * 2);
+            ctx.fillStyle = '#2d3436';
+            ctx.fill();
+            
+            // 眼睛高光
+            ctx.beginPath();
+            ctx.arc(x - 3, y - 24, 0.8, 0, Math.PI * 2);
+            ctx.arc(x + 5, y - 24, 0.8, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+            
+            // 嘴巴
+            ctx.beginPath();
+            ctx.arc(x, y - 18, 3, 0.1 * Math.PI, 0.9 * Math.PI, false);
+            ctx.strokeStyle = '#e17055';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+
+        // 绘制工作时间显示
+        function drawWorkTime() {
+            if (gameState.isWorking || gameState.bridgeLength > 0) {
+                const time = gameState.workTime.toFixed(1);
+                
+                // 背景框
+                const textX = gameState.playerX;
+                const textY = gameState.playerY - 90 - gameState.bridgeLength;
+                
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.beginPath();
+                ctx.roundRect(textX - 40, textY - 15, 80, 28, 8);
+                ctx.fill();
+                
+                ctx.strokeStyle = 'rgba(78, 205, 196, 0.5)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                // 文字
+                ctx.fillStyle = '#4ecdc4';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(time + ' 小时', textX, textY);
+            }
+        }
+
+        // 开始游戏
+        function startGame() {
+            gameState = {
+                totalScore: 0,
+                combo: 0,
+                round: 1,
+                difficulty: 1,
+                targetTime: generateTargetTime(),
+                workTime: 0,
+                isWorking: false,
+                workInterval: null,
+                playerX: 0,
+                playerY: 0,
+                targetX: 0,
+                targetY: 0,
+                bridgeLength: 0,
+                isWalking: false,
+                canvasWidth: gameState.canvasWidth,
+                canvasHeight: gameState.canvasHeight
+            };
+
+            initCanvas();
+            calculatePositions();
+            updateUI();
+            renderGame();
+            startScreen.classList.add('hide');
+        }
+
+        // 渲染游戏
+        function renderGame() {
+            drawScene();
+            if (gameState.bridgeLength > 0) {
+                drawBridge(gameState.bridgeLength, false);
+            }
+            drawPlayer(gameState.playerX, gameState.playerY);
+            drawWorkTime();
+        }
+
+        // 更新UI
+        function updateUI() {
+            targetTimeEl.textContent = gameState.targetTime;
+            totalScoreEl.textContent = gameState.totalScore;
+            comboCountEl.textContent = gameState.combo + 'x';
+            roundNumberEl.textContent = gameState.round;
+            difficultyLevelEl.textContent = 'Lv.' + gameState.difficulty;
+        }
+
+        // 获取当前难度下的桥增长速率
+        function getCurrentGrowthRate() {
+            // 每升一级速度是前一级的1.1倍
+            return CONFIG.bridgeGrowthRate * Math.pow(1.1, gameState.difficulty - 1);
+        }
+
+        // 开始工作（搭桥）
+        function startWorking() {
+            if (gameState.isWorking || gameState.isWalking || gameState.isBossSpeaking) return;
+            
+            gameState.isWorking = true;
+            gameState.workTime = 0;
+            gameState.bridgeLength = 0;
+            workButton.classList.add('pressing');
+            workButton.innerHTML = '努力中...';
+
+            gameState.workInterval = setInterval(() => {
+                // 根据难度调整增长速率
+                gameState.workTime += getCurrentGrowthRate();
+                // 桥的长度 = 工作时间 * 每小时像素数
+                gameState.bridgeLength = gameState.workTime * CONFIG.pixelsPerHour;
+                
+                renderGame();
+            }, 10);
+        }
+
+        // 停止工作并过桥
+        function stopWorking() {
+            if (!gameState.isWorking) return;
+            
+            gameState.isWorking = false;
+            clearInterval(gameState.workInterval);
+            workButton.classList.remove('pressing');
+            workButton.innerHTML = '按住<br>努力工作';
+
+            // 桥倒下动画，然后走过去
+            animateBridgeFall();
+        }
+
+        // 桥倒下动画
+        function animateBridgeFall() {
+            const bridgeLength = gameState.bridgeLength;
+            let angle = 0;
+            const fallDuration = 300;
+            const startTime = Date.now();
+            
+            function animateFall() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / fallDuration, 1);
+                
+                // 缓动
+                angle = progress * (Math.PI / 2);
+                
+                // 重绘
+                drawScene();
+                
+                // 绘制倒下中的桥
+                const bridgeWidth = 8;
+                ctx.save();
+                ctx.translate(gameState.playerX, gameState.playerY);
+                ctx.rotate(-Math.PI/2 + angle); // 从竖直旋转到水平
+                
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(-bridgeWidth/2, -bridgeLength, bridgeWidth, bridgeLength);
+                ctx.strokeStyle = '#5D3A1A';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-bridgeWidth/2, -bridgeLength, bridgeWidth, bridgeLength);
+                
+                ctx.restore();
+                
+                drawPlayer(gameState.playerX, gameState.playerY);
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animateFall);
+                } else {
+                    // 桥倒下完成，开始走路
+                    walkAcrossBridge();
+                }
+            }
+            
+            requestAnimationFrame(animateFall);
+        }
+
+        // 走过桥
+        function walkAcrossBridge() {
+            gameState.isWalking = true;
+            const bridgeLength = gameState.bridgeLength;
+            const playerStartX = gameState.playerX; // 小人起始位置（棍子左边）
+            const bridgeStartX = gameState.bridgeStartX; // 棍子起点（平台圆心）
+            const endX = bridgeStartX + bridgeLength; // 终点
+            const startTime = Date.now();
+            const totalDistance = bridgeLength + (bridgeStartX - playerStartX); // 总距离
+            const walkDuration = (totalDistance / CONFIG.walkSpeed) * 1000;
+            
+            function animateWalk() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / walkDuration, 1);
+                
+                // 当前位置（从小人起始位置走到终点）
+                const currentX = playerStartX + totalDistance * progress;
+                
+                // 重绘场景（使用固定的起点位置）
+                drawSceneWithFixedStart(bridgeStartX);
+                drawBridge(bridgeLength, true, bridgeStartX);
+                // 小人移动（不带阴影）
+                drawPlayer(currentX, gameState.playerY, false);
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animateWalk);
+                } else {
+                    // 走路结束
+                    gameState.isWalking = false;
+                    gameState.playerX = endX;
+                    
+                    // 绘制最终状态
+                    drawSceneWithFixedStart(bridgeStartX);
+                    drawBridge(bridgeLength, true, bridgeStartX);
+                    drawPlayer(endX, gameState.playerY, false);
+                    
+                    // 评估结果
+                    evaluateResult(endX);
+                }
+            }
+            
+            requestAnimationFrame(animateWalk);
+        }
+        
+        // 绘制场景（使用固定的起点位置）
+        function drawSceneWithFixedStart(startPlatformX) {
+            ctx.clearRect(0, 0, gameState.canvasWidth, gameState.canvasHeight);
+            
+            // 绘制渐变背景
+            const bgGradient = ctx.createLinearGradient(0, 0, 0, gameState.canvasHeight);
+            bgGradient.addColorStop(0, '#1a1a2e');
+            bgGradient.addColorStop(0.5, '#16213e');
+            bgGradient.addColorStop(1, '#0f0c29');
+            ctx.fillStyle = bgGradient;
+            ctx.fillRect(0, 0, gameState.canvasWidth, gameState.canvasHeight);
+            
+            // 绘制装饰性背景网格
+            ctx.strokeStyle = 'rgba(78, 205, 196, 0.03)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < gameState.canvasWidth; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, gameState.canvasHeight);
+                ctx.stroke();
+            }
+            for (let i = 0; i < gameState.canvasHeight; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(gameState.canvasWidth, i);
+                ctx.stroke();
+            }
+            
+            // 绘制地面线
+            const groundY = gameState.playerY + 35;
+            const groundGradient = ctx.createLinearGradient(0, groundY, 0, groundY + 30);
+            groundGradient.addColorStop(0, 'rgba(78, 205, 196, 0.3)');
+            groundGradient.addColorStop(1, 'rgba(78, 205, 196, 0)');
+            ctx.fillStyle = groundGradient;
+            ctx.fillRect(0, groundY, gameState.canvasWidth, 30);
+            
+            ctx.strokeStyle = 'rgba(78, 205, 196, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(gameState.canvasWidth, groundY);
+            ctx.stroke();
+
+            // 绘制起点平台（使用固定位置）
+            drawPlatform(startPlatformX, gameState.playerY, 35);
+
+            // 绘制目标平台（同心圆）
+            drawTargetPlatform(gameState.targetX, gameState.targetY);
+            
+            // 绘制老板
+            drawBoss();
+        }
+
+        // 评估结果
+        function evaluateResult(landingX) {
+            // 计算与目标的距离差（像素）
+            const distanceFromTarget = landingX - gameState.targetX; // 正值=超出，负值=不够
+            const hoursDiff = Math.abs(distanceFromTarget) / CONFIG.pixelsPerHour;
+            const isOvertime = distanceFromTarget > 0; // 是否超时（桥太长）
+            
+            let baseScore = 0;
+            let speechType = '';
+
+            if (hoursDiff <= 1) {
+                baseScore = 10;
+                gameState.combo++; // 只有精确命中最内圈才触发连击
+                speechType = gameState.combo > 1 ? 'combo' : 'perfect';
+            } else if (hoursDiff <= 2) {
+                baseScore = 5;
+                speechType = 'good';
+                gameState.combo = 0; // 重置连击
+            } else if (hoursDiff <= 3) {
+                baseScore = 1;
+                speechType = 'pass';
+                gameState.combo = 0; // 重置连击
+            } else {
+                // 游戏结束，传入是否超时
+                showGameOver(hoursDiff, isOvertime);
+                return;
+            }
+
+            // 计算连击加成（只有连击时才有加成）
+            const multiplier = gameState.combo > 0 ? Math.pow(2, gameState.combo - 1) : 1;
+            const finalScore = baseScore * multiplier;
+            gameState.totalScore += finalScore;
+
+            // 显示老板喊话
+            showBossSpeech(speechType, finalScore, gameState.combo, multiplier);
+
+            // 更新UI
+            updateUI();
+
+            // 显示飘分动画
+            showFloatingScore('+' + finalScore, finalScore >= 10 ? '#4ecdc4' : '#feca57');
+        }
+
+        // 显示老板喊话
+        function showBossSpeech(type, score, combo, multiplier) {
+            gameState.isBossSpeaking = true;
+            const speech = getRandomSpeech(type);
+            speechText.textContent = speech;
+            scoreText.textContent = '+' + score + '分';
+            
+            if (combo > 1) {
+                comboText.textContent = '🔥 连击x' + combo + ' (' + multiplier + '倍加成)';
+                comboText.style.display = 'block';
+            } else {
+                comboText.style.display = 'none';
+            }
+            
+            bossSpeech.classList.remove('hide');
+            
+            // 2秒后自动进入下一轮（此时才重绘）
+            setTimeout(() => {
+                bossSpeech.classList.add('hide');
+                nextRound();
+            }, 2000);
+        }
+
+        // 显示飘分动画
+        function showFloatingScore(text, color) {
+            const floatingScore = document.createElement('div');
+            floatingScore.className = 'floating-score';
+            floatingScore.textContent = text;
+            floatingScore.style.color = color;
+            floatingScore.style.left = '50%';
+            floatingScore.style.top = '40%';
+            floatingScore.style.transform = 'translateX(-50%)';
+            document.body.appendChild(floatingScore);
+
+            setTimeout(() => {
+                floatingScore.remove();
+            }, 1000);
+        }
+
+        // 下一轮
+        function nextRound() {
+            const prevDifficulty = gameState.difficulty;
+            gameState.round++;
+            // 每3关难度+1
+            gameState.difficulty = Math.floor((gameState.round - 1) / 3) + 1;
+            gameState.targetTime = generateTargetTime();
+            
+            updateUI();
+            
+            // 难度变化时显示升职提示，等提示结束后再重绘
+            if (gameState.difficulty > prevDifficulty) {
+                showPromotionSpeech(() => {
+                    // 重置状态并重绘
+                    gameState.workTime = 0;
+                    gameState.bridgeLength = 0;
+                    calculatePositions();
+                    renderGame();
+                    gameState.isBossSpeaking = false; // 解除禁用
+                });
+            } else {
+                // 重置状态并重绘
+                gameState.workTime = 0;
+                gameState.bridgeLength = 0;
+                calculatePositions();
+                renderGame();
+                gameState.isBossSpeaking = false; // 解除禁用
+            }
+        }
+
+        // 显示升职提示
+        function showPromotionSpeech(callback) {
+            const speech = getRandomSpeech('promotion');
+            speechText.textContent = speech;
+            scoreText.textContent = '难度 Lv.' + gameState.difficulty;
+            const speedMultiplier = Math.pow(1.1, gameState.difficulty - 1).toFixed(2);
+            comboText.textContent = '⚡ 速度提升至 ' + speedMultiplier + ' 倍';
+            comboText.style.display = 'block';
+            
+            bossSpeech.classList.remove('hide');
+            
+            // 2秒后隐藏并执行回调
+            setTimeout(() => {
+                bossSpeech.classList.add('hide');
+                if (callback) callback();
+            }, 2000);
+        }
+
+        // 游戏结束
+        function showGameOver(hoursDiff, isOvertime) {
+            // 根据是超时还是不够时间选择不同话术
+            const speechType = isOvertime ? 'firedLong' : 'firedShort';
+            const speech = getRandomSpeech(speechType);
+            document.getElementById('gameOverSpeech').textContent = '👔: "' + speech + '"';
+            document.getElementById('finalScore').textContent = gameState.totalScore;
+            document.getElementById('completedRounds').textContent = gameState.round - 1;
+
+            // 显示游戏结束面板
+            gameOverPanel.classList.remove('hide');
+
+            // 震动效果
+            document.getElementById('gameContainer').classList.add('shake');
+            setTimeout(() => {
+                document.getElementById('gameContainer').classList.remove('shake');
+            }, 500);
+        }
+
+        // 重新开始
+        function restartGame() {
+            gameOverPanel.classList.add('hide');
+            startGame();
+        }
+
+        // 绑定事件
+        workButton.addEventListener('mousedown', startWorking);
+        workButton.addEventListener('mouseup', stopWorking);
+        workButton.addEventListener('mouseleave', stopWorking);
+        workButton.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startWorking();
+        });
+        workButton.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            stopWorking();
+        });
+
+        // 防止移动端长按菜单
+        workButton.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+
+        // 窗口大小变化时重新初始化
+        window.addEventListener('resize', () => {
+            if (!startScreen.classList.contains('hide')) return;
+            initCanvas();
+            calculatePositions();
+            renderGame();
+        });
+
+        // 初始化
+        initCanvas();
+    </script>
+</body>
+</html>
